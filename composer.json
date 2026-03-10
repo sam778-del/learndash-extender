@@ -1,0 +1,12 @@
+{
+    "name": "vendor/learndash-extender",
+    "require-dev": {
+        "phpoffice/phpspreadsheet": "^4.2"
+    },
+    "authors": [
+        {
+            "name": "Adeshina Ayomide"
+        }
+    ],
+    "require": {}
+}

@@ -1,0 +1,156 @@
+name: FTP Deploy to WordPress
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+
+jobs:
+  deploy-dev:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/dev'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.0'
+        
+    - name: Install Composer dependencies
+      run: |
+        if [ -f composer.json ]; then
+          composer install --no-dev --optimize-autoloader --no-interaction
+        fi
+      
+    - name: Prepare deployment files
+      run: |
+        # Create deployment directory
+        mkdir -p deploy
+        
+        # Copy all plugin files except excluded ones
+        rsync -av --exclude='.git' \
+                  --exclude='.github' \
+                  --exclude='.gitignore' \
+                  --exclude='README.md' \
+                  --exclude='composer.json' \
+                  --exclude='composer.lock' \
+                  --exclude='*.md' \
+                  --exclude='deploy' \
+                  --exclude='.env*' \
+                  --exclude='node_modules' \
+                  ./ deploy/
+        
+        # List deployment contents
+        ls -la deploy/
+        
+        # Save commit message for deployment log
+        echo "DEPLOY_COMMIT_MSG=${{ github.event.head_commit.message }}" >> $GITHUB_ENV
+      
+    - name: Deploy to Development Server
+      uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+      with:
+        server: ${{ secrets.FTP_DEV_SERVER }}
+        username: ${{ secrets.FTP_DEV_USERNAME }}
+        password: ${{ secrets.FTP_DEV_PASSWORD }}
+        local-dir: ./deploy/
+        server-dir: ${{ secrets.FTP_DEV_PATH }}
+        protocol: ftps
+        port: 21
+        exclude: |
+          **/.git*
+          **/.git*/**
+          **/node_modules/**
+          **/tests/**
+          **/*.log
+          **/.env*
+          README.md
+          composer.json
+          composer.lock
+          .github/**
+      
+    - name: Deployment Notification
+      run: |
+        echo "✅ Successfully deployed to DEVELOPMENT environment"
+        echo "Server: ${{ secrets.FTP_DEV_SERVER }}"
+        echo "Target directory: ${{ secrets.FTP_DEV_PATH }}"
+        echo "Commit: ${{ github.sha }}"
+        echo "Commit Message: ${{ github.event.head_commit.message }}"
+        echo "Author: ${{ github.event.head_commit.author.name }}"
+
+  deploy-production:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.0'
+        
+    - name: Install Composer dependencies
+      run: |
+        if [ -f composer.json ]; then
+          composer install --no-dev --optimize-autoloader --no-interaction
+        fi
+      
+    - name: Prepare deployment files
+      run: |
+        # Create deployment directory
+        mkdir -p deploy
+        
+        # Copy all plugin files except excluded ones
+        rsync -av --exclude='.git' \
+                  --exclude='.github' \
+                  --exclude='.gitignore' \
+                  --exclude='README.md' \
+                  --exclude='composer.json' \
+                  --exclude='composer.lock' \
+                  --exclude='*.md' \
+                  --exclude='deploy' \
+                  --exclude='.env*' \
+                  --exclude='node_modules' \
+                  ./ deploy/
+        
+        # List deployment contents
+        ls -la deploy/
+        
+        # Save commit message for deployment log
+        echo "DEPLOY_COMMIT_MSG=${{ github.event.head_commit.message }}" >> $GITHUB_ENV
+      
+    - name: Deploy to Production Server
+      uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+      with:
+        server: ${{ secrets.FTP_PROD_SERVER }}
+        username: ${{ secrets.FTP_PROD_USERNAME }}
+        password: ${{ secrets.FTP_PROD_PASSWORD }}
+        local-dir: ./deploy/
+        server-dir: ${{ secrets.FTP_PROD_PATH }}
+        protocol: ftps
+        port: 21
+        exclude: |
+          **/.git*
+          **/.git*/**
+          **/node_modules/**
+          **/tests/**
+          **/*.log
+          **/.env*
+          README.md
+          composer.json
+          composer.lock
+          .github/**
+      
+    - name: Deployment Notification
+      run: |
+        echo "✅ Successfully deployed to PRODUCTION environment"
+        echo "Server: ${{ secrets.FTP_PROD_SERVER }}"
+        echo "Target directory: ${{ secrets.FTP_PROD_PATH }}"
+        echo "Commit: ${{ github.sha }}"
+        echo "Commit Message: ${{ github.event.head_commit.message }}"
+        echo "Author: ${{ github.event.head_commit.author.name }}"
