@@ -49,6 +49,21 @@ jobs:
         
         # Save commit message for deployment log
         echo "DEPLOY_COMMIT_MSG=${{ github.event.head_commit.message }}" >> $GITHUB_ENV
+    
+    - name: Validate and set FTP path
+      run: |
+        DEV_PATH="${{ secrets.FTP_DEV_PATH }}"
+        
+        # Remove leading slash if present (FTP usually uses relative paths from home)
+        DEV_PATH="${DEV_PATH#/}"
+        
+        # Ensure trailing slash
+        if [[ ! "$DEV_PATH" =~ /$ ]]; then
+          DEV_PATH="${DEV_PATH}/"
+        fi
+        
+        echo "Using FTP_DEV_PATH: $DEV_PATH"
+        echo "FTP_DEV_PATH_FIXED=$DEV_PATH" >> $GITHUB_ENV
       
     - name: Deploy to Development Server
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -57,7 +72,7 @@ jobs:
         username: ${{ secrets.FTP_DEV_USERNAME }}
         password: ${{ secrets.FTP_DEV_PASSWORD }}
         local-dir: ./deploy/
-        server-dir: ${{ secrets.FTP_DEV_PATH }}
+        server-dir: ${{ env.FTP_DEV_PATH_FIXED }}
         protocol: ftps
         port: 21
         exclude: |
@@ -76,7 +91,7 @@ jobs:
       run: |
         echo "✅ Successfully deployed to DEVELOPMENT environment"
         echo "Server: ${{ secrets.FTP_DEV_SERVER }}"
-        echo "Target directory: ${{ secrets.FTP_DEV_PATH }}"
+        echo "Target directory: ${{ env.FTP_DEV_PATH_FIXED }}"
         echo "Commit: ${{ github.sha }}"
         echo "Commit Message: ${{ github.event.head_commit.message }}"
         echo "Author: ${{ github.event.head_commit.author.name }}"
@@ -123,6 +138,21 @@ jobs:
         
         # Save commit message for deployment log
         echo "DEPLOY_COMMIT_MSG=${{ github.event.head_commit.message }}" >> $GITHUB_ENV
+    
+    - name: Validate and set FTP path
+      run: |
+        PROD_PATH="${{ secrets.FTP_PROD_PATH }}"
+        
+        # Remove leading slash if present (FTP usually uses relative paths from home)
+        PROD_PATH="${PROD_PATH#/}"
+        
+        # Ensure trailing slash
+        if [[ ! "$PROD_PATH" =~ /$ ]]; then
+          PROD_PATH="${PROD_PATH}/"
+        fi
+        
+        echo "Using FTP_PROD_PATH: $PROD_PATH"
+        echo "FTP_PROD_PATH_FIXED=$PROD_PATH" >> $GITHUB_ENV
       
     - name: Deploy to Production Server
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -131,7 +161,7 @@ jobs:
         username: ${{ secrets.FTP_PROD_USERNAME }}
         password: ${{ secrets.FTP_PROD_PASSWORD }}
         local-dir: ./deploy/
-        server-dir: ${{ secrets.FTP_PROD_PATH }}
+        server-dir: ${{ env.FTP_PROD_PATH_FIXED }}
         protocol: ftps
         port: 21
         exclude: |
@@ -150,7 +180,7 @@ jobs:
       run: |
         echo "✅ Successfully deployed to PRODUCTION environment"
         echo "Server: ${{ secrets.FTP_PROD_SERVER }}"
-        echo "Target directory: ${{ secrets.FTP_PROD_PATH }}"
+        echo "Target directory: ${{ env.FTP_PROD_PATH_FIXED }}"
         echo "Commit: ${{ github.sha }}"
         echo "Commit Message: ${{ github.event.head_commit.message }}"
         echo "Author: ${{ github.event.head_commit.author.name }}"
